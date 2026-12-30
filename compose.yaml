@@ -17,5 +17,19 @@ services:
       timeout: 5s
       retries: 20
 
+  # Команди програми: docker compose run --rm app collect
+  app:
+    build: .
+    init: true
+    profiles: [tools]
+    env_file: .env
+    environment:
+      # Усередині Docker база доступна за назвою сервісу, а не за адресою з .env.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

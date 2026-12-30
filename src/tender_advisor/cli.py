@@ -61,7 +61,7 @@ def main() -> None:
     except psycopg.OperationalError as exc:
         sys.exit(f"Немає зв'язку з базою. Чи запущено docker compose up -d?\n{exc}")
     except psycopg.errors.UndefinedTable:
-        sys.exit("Схеми ще немає. Виконайте: tender-advisor migrate")
+        sys.exit("Таблиць ще немає. Виконайте команду migrate.")
     except ApiUnavailable as exc:
         sys.exit(f"API Прозорро недоступний: {exc}\nЗапустіть команду ще раз, збір продовжиться.")
     except KeyboardInterrupt:
