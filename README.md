@@ -6,58 +6,42 @@
 
 ## Що потрібно
 
-- Python 3.11 або новіший
-- Docker (на Windows і macOS це Docker Desktop)
+Docker (на Windows і macOS це Docker Desktop). Python окремо встановлювати не треба: програма працює в контейнері поруч із базою.
 
 ## Встановлення
 
-Windows (PowerShell):
-
-```powershell
-git clone https://github.com/Yatsev/diploma-work.git
-cd diploma-work
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-copy .env.example .env
-```
-
-Якщо PowerShell забороняє запуск `Activate.ps1`, спершу виконайте `Set-ExecutionPolicy -Scope Process RemoteSigned`.
-
-Linux або macOS:
-
 ```bash
 git clone https://github.com/Yatsev/diploma-work.git
 cd diploma-work
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
 cp .env.example .env
 ```
 
-Відкрийте `.env` і змініть `POSTGRES_PASSWORD` до першого запуску бази: пізніше зміна в цьому файлі вже не змінить пароль у самій базі. Далі запустіть базу і створіть таблиці:
+Відкрийте `.env` і змініть `POSTGRES_PASSWORD` до першого запуску бази: пізніше зміна в цьому файлі вже не змінить пароль у самій базі. Далі зберіть програму, запустіть базу і створіть таблиці:
 
 ```bash
+docker compose build app
 docker compose up -d --wait
-tender-advisor migrate
+docker compose run --rm app migrate
 ```
+
+Після кожного `git pull` повторюйте `docker compose build app`, інакше запуститься стара версія.
 
 ## Збір даних
 
 Спершу пробний запуск на кількох сторінках стрічки:
 
 ```bash
-tender-advisor collect --max-pages 5 --limit 500
-tender-advisor status
+docker compose run --rm app collect --max-pages 5 --limit 500
+docker compose run --rm app status
 ```
 
 Повний збір за останні два роки:
 
 ```bash
-tender-advisor collect
+docker compose run --rm app collect
 ```
 
-Орієнтовна оцінка за пробним збором 300 тендерів і вибіркою стрічки: близько 600 тисяч тендерів, 35–45 ГБ на диску, приблизно доба роботи. Збір можна зупинити (Ctrl+C) і запустити знову тією ж командою: він продовжить з того самого місця. Після завершення та сама команда довантажує лише нові та змінені тендери. Параметр `--since` діє тільки для першого запуску, поки позицію у стрічці ще не збережено.
+Орієнтовна оцінка за пробним збором 300 тендерів і вибіркою стрічки: близько 600 тисяч тендерів, 35–45 ГБ на диску, приблизно доба роботи. Збір можна зупинити (Ctrl+C) і запустити знову тією ж командою: він продовжить з того самого місця. На час збору вимкніть сплячий режим комп'ютера. Після завершення та сама команда довантажує лише нові та змінені тендери. Параметр `--since` діє тільки для першого запуску, поки позицію у стрічці ще не збережено.
 
 Збір має два етапи. Спочатку програма проходить стрічку змін Прозорро і ставить у чергу `feed_item` потрібні тендери. Потім завантажує кожен тендер з черги і розкладає його по таблицях. Швидкість задають `PROZORRO_CONCURRENCY` і `PROZORRO_MAX_RPS` у `.env`.
 
@@ -84,15 +68,22 @@ tender-advisor collect
 
 Поле `bids_count` рахує подані пропозиції без чернеток, відкликаних (`deleted`) і недійсних (`invalid`).
 
-## Тести
+## Розробка і тести
 
-Для тестів із базою потрібна окрема база, бо вони її очищають. Назва має закінчуватися на `_test`.
-
-```bash
-docker compose exec db createdb -U tenders tenders_test
-```
+Для розробки потрібен Python 3.11 або новіший:
 
 ```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+```
+
+Команда `tender-advisor` тоді працює і без контейнера. Якщо Windows не дає завантажити бібліотеки з повідомленням `An Application Control policy has blocked this file`, не вимикайте захист, а запускайте програму через Docker, як описано вище.
+
+Тести з базою її очищають, тому їм потрібна окрема база з назвою, що закінчується на `_test`:
+
+```powershell
+docker compose exec db createdb -U tenders tenders_test
 $env:TEST_DSN = "postgresql://tenders:ВАШ_ПАРОЛЬ@127.0.0.1:5432/tenders_test"
 pytest
 ```
